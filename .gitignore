@@ -1,6 +1,4 @@
-mental_health.csv
 dataset.zip
-posts.tsv
-features.tsv
 .DS_Store
 data/
+.venv/
