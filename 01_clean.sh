@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -e
 
+# Problem: many posts contain line breaks inside the text. Example:
 # 52248,"Burning sensation in right side of the face only Hi everyone.   \n <- break inside a post
 # \n                                                                        <- break inside a post (empty line)
 # I have been experiencing on and off burning sensation only in my right \n
@@ -9,6 +10,7 @@ set -e
 # 52249,,Anxiety\n                                                          <- record end 
 
 
+# Solution:
 #   ..\n..Anxiety\n123
 #   ..\n..Anxiety~\n123
 #   \n -> ' '
@@ -41,6 +43,7 @@ sed -E "s/’|‘/'/g" |
 tr '[:upper:]' '[:lower:]' |
 sed -E 's/(https?:|www\.)[^[:space:]]*|@[a-z0-9_]+/ /g' |
 # expand n't, nt and n t to not (negations look the same in all labels)
+# [[:<:]] [[:>:]] this is mac version of word boundary, might not work on non-mac
 sed -E \
   -e "s/[[:<:]]wo(n't|nt|n t)[[:>:]]/will not/g" \
   -e "s/[[:<:]]ca(n't|nt|n t)[[:>:]]/cannot/g" \
