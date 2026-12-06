@@ -3,7 +3,7 @@
 # Writes two tables:
 #   data/02_basic_measures_class.tsv  one row per class: total hits of each word list
 #   data/02_basic_measures_word.tsv   one row per word: how often each single word appears
-set -e   # stop the script at the first command that fails
+set -e   
 
 # ---------- files ----------
 input=data/01_three_labels_clean.tsv          # columns: index, statement, status
@@ -22,9 +22,9 @@ printf 'status\ttotal_words\tabsolutist_count\tuncertainty_count\tabsolutist_pct
 # Some phrases must be counted as one word, so we join them with _ :
 #   "hi all" -> hi_all, "not always" -> not_always   (so "all"/"always" are NOT counted as absolutist)
 #   "i think" -> i_think, "not sure" -> not_sure     (so they ARE counted as uncertainty)
-# [[:<:]] and [[:>:]] mean "start of word" and "end of word" (Mac sed only; Linux uses \b)
+# # [[:<:]] [[:>:]] this is mac version of word boundary, might not work on non-mac
 
-# all absolutist words in one pattern: absolutely|all|always|...
+
 abs_pattern=$(paste -sd '|' "$abs_list")
 
 tail -n +2 "$input" |    # skip the header line
@@ -42,7 +42,6 @@ sed -E \
 # ---------- helper functions ----------
 
 # Percentage of words: hits * 100 / total words.
-# bc is a calculator; scale=6 keeps 6 decimals.
 percent() {
   local hits=$1
   local total_words=$2
@@ -50,7 +49,7 @@ percent() {
 }
 
 # Prints one table row for every list word that appears in the class.
-# Example row: anxiety  absolutist  all  1967  0.352
+
 count_each_word() {
   local words_file=$1      # one word per line
   local total_words=$2
@@ -58,9 +57,7 @@ count_each_word() {
   local list_name=$4       # absolutist / uncertainty
   local list_file=$5
 
-  # grep -x -F -f: keep lines that exactly match one of the words in list_file
-  # sort | uniq -c: count how many times each word appears ("1967 all")
-  # sort -k1,1nr -k2,2: most frequent first, ties in A-Z order
+ 
   grep -xFf "$list_file" "$words_file" |
   sort | uniq -c |
   sort -k1,1nr -k2,2 |
@@ -71,17 +68,17 @@ count_each_word() {
 }
 
 # ---------- step 3: count words, one class at a time ----------
-classes=$(cut -f3 "$glued_posts" | sort -u)   # anxiety depression normal
+classes=$(cut -f3 "$glued_posts" | sort -u)  
 tab=$'\t'
 
 for status in $classes; do
 
   # 3a. this class's posts, split into one word per line
-  #     grep: lines that end with <tab>status | cut -f2: the statement column | tr: spaces -> new lines
+ 
   grep "${tab}${status}\$" "$glued_posts" | cut -f2 | tr ' ' '\n' > "$class_words"
 
   # 3b. total words in this class
-  #     a glued word like i_think was 2 words, so add 1 for every _
+
   plain_count=$(wc -w < "$class_words")
   underscore_count=$(tr -cd '_' < "$class_words" | wc -c)
   total_words=$(( plain_count + underscore_count ))
@@ -91,7 +88,7 @@ for status in $classes; do
   count_each_word "$class_words" "$total_words" "$status" uncertainty "$low_list" >> "$word_table"
 
   # 3d. all hits of each list together -> class table
-  #     grep -c counts matching lines; "|| true" keeps the script going if there are 0 hits
+  # "|| true" keeps the script going if there are 0 hits
   abs_hits=$(grep -cxFf "$abs_list" "$class_words" || true)
   low_hits=$(grep -cxFf "$low_list" "$class_words" || true)
   abs_pct=$(percent "$abs_hits" "$total_words")
